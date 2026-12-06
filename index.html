@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Surgical Team — Panel de Administración</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- ==================== LOGIN VIEW ==================== -->
+  <section id="loginView" class="login-shell">
+    <div class="login-card">
+      <div class="brand-header">
+        <div class="brand-badge">ST</div>
+        <div>
+          <div class="brand-title">Surgical Team</div>
+          <div class="brand-sub">Quirófano Automatizado · Control Central</div>
+        </div>
+      </div>
+
+      <div id="loginError" class="alert alert-error hidden"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginUser">Usuario</label>
+          <input id="loginUser" type="text" autocomplete="username" placeholder="Ej. Reyes" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPass">Contraseña</label>
+          <input id="loginPass" type="password" autocomplete="current-password" placeholder="••••••••" required />
+        </div>
+        <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-block">
+          Iniciar sesión
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== APP VIEW ==================== -->
+  <div id="appView" class="hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <div class="brand-badge" style="width:38px;height:38px;font-size:15px;">ST</div>
+          <div>
+            <div style="font-weight:800;font-size:16px;">Surgical Team</div>
+            <div style="font-size:12px;color:var(--text-muted);">Panel de Quirófano Automatizado</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="roleBadge" class="role-pill"></span>
+          <button id="tokenBtn" class="btn btn-gold btn-sm hidden" type="button">🔑 Token GitHub</button>
+          <button id="refreshBtn" class="btn btn-ghost btn-sm" type="button">↻ Recargar</button>
+          <button id="logoutBtn" class="btn btn-ghost btn-sm" type="button">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-wrap">
+      <div id="tokenBanner" class="alert alert-warn hidden">
+        <span>⚠ Configura tu Personal Access Token de GitHub para poder guardar cambios en equipos, usuarios y OTA.</span>
+        <button id="openTokenFromBanner" class="btn btn-gold btn-sm" type="button">Configurar token</button>
+      </div>
+
+      <nav class="tabs">
+        <button class="tab-btn active" data-tab="equipos" type="button">Equipos</button>
+        <button class="tab-btn admin-only hidden" data-tab="usuarios" type="button">Usuarios</button>
+        <button class="tab-btn admin-only hidden" data-tab="ota" type="button">Actualizaciones OTA</button>
+      </nav>
+
+      <!-- ==================== TAB 1: EQUIPOS ==================== -->
+      <section id="tab-equipos" class="tab-panel">
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-label">Total equipos</div>
+            <div id="statTotal" class="stat-value">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Lámparas (LAMP)</div>
+            <div id="statLamps" class="stat-value" style="color:var(--gold);">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Mesas (MESA)</div>
+            <div id="statMesas" class="stat-value" style="color:var(--green-bright);">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="toolbar">
+            <input id="deviceSearch" class="search-box" type="search" placeholder="Buscar por ID o tipo (LAMP, MESA)..." />
+            <div class="filter-pills">
+              <button class="pill-btn active" data-filter="ALL" type="button">Todos</button>
+              <button class="pill-btn" data-filter="LAMP" type="button">Lámparas</button>
+              <button class="pill-btn" data-filter="MESA" type="button">Mesas</button>
+            </div>
+            <button id="addDeviceBtn" class="btn btn-primary admin-only hidden" type="button">+ Agregar equipo</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID del equipo</th>
+                  <th>Tipo</th>
+                  <th>Grupo / Nota</th>
+                  <th>PIN BLE</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="devicesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: USUARIOS (ADMIN) ==================== -->
+      <section id="tab-usuarios" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Crear usuario de solo lectura</div>
+              <div class="card-sub">Los usuarios creados solo pueden consultar equipos y copiar contraseñas.</div>
+            </div>
+          </div>
+
+          <form id="createUserForm" class="form-grid" style="align-items:end;">
+            <div>
+              <label for="newUsername">Usuario</label>
+              <input id="newUsername" type="text" placeholder="Ej. Enfermeria_Q1" required />
+            </div>
+            <div>
+              <label for="newUserPass">Contraseña</label>
+              <input id="newUserPass" type="text" placeholder="Ej. 482019" required />
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary btn-block">+ Crear usuario</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Usuarios activos (solo lectura)</div>
+              <div class="card-sub">Elimina cualquier usuario para revocar su acceso de inmediato.</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Usuario</th>
+                  <th>Rol</th>
+                  <th>Creado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="usersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: OTA (ADMIN) ==================== -->
+      <section id="tab-ota" class="tab-panel hidden">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Versión desplegada actualmente (version.json)</div>
+              <div class="card-sub">Las tablets con Surgical Team leen este archivo automáticamente al abrir la app.</div>
+            </div>
+            <button id="loadReleasesBtn" class="btn btn-gold btn-sm" type="button">↻ Detectar Releases de GitHub</button>
+          </div>
+
+          <div class="ota-current">
+            <div>
+              <div class="ota-meta-label">Versión activa</div>
+              <div id="curOtaVersion" class="ota-meta-val" style="color:var(--green-bright);">—</div>
+            </div>
+            <div>
+              <div class="ota-meta-label">Release Tag</div>
+              <div id="curOtaTag" class="ota-meta-val">—</div>
+            </div>
+            <div>
+              <div class="ota-meta-label">SHA-256</div>
+              <div id="curOtaSha" class="ota-meta-val mono">—</div>
+            </div>
+            <div>
+              <div class="ota-meta-label">Última publicación</div>
+              <div id="curOtaDate" class="ota-meta-val">—</div>
+            </div>
+          </div>
+
+          <form id="otaForm">
+            <div class="form-group">
+              <label for="releaseSelect">Releases detectados en GitHub (reyesdss/Servidor_Surgical_Team)</label>
+              <select id="releaseSelect">
+                <option value="">— Selecciona un Release o llena los campos manualmente —</option>
+              </select>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="otaVersion">Versión nueva (ej. 1.1.0)</label>
+                <input id="otaVersion" type="text" placeholder="1.1.0" required />
+              </div>
+              <div class="form-group">
+                <label for="otaTag">Tag del Release (ej. v1.1.0)</label>
+                <input id="otaTag" type="text" placeholder="v1.1.0" required />
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="otaApkUrl">URL directa del APK en GitHub Releases</label>
+              <input id="otaApkUrl" type="url" placeholder="https://github.com/reyesdss/Servidor_Surgical_Team/releases/download/v1.1.0/SurgicalTeam-release.apk" required />
+            </div>
+
+            <div class="drop-zone">
+              <div>
+                <div style="font-weight:700;font-size:13.5px;color:var(--gold);">Calculador automático de SHA-256</div>
+                <div style="font-size:12.5px;color:var(--text-muted);">Selecciona tu archivo .apk local para calcular el hash exacto sin subir el archivo aquí.</div>
+              </div>
+              <label class="btn btn-gold btn-sm" style="margin:0;cursor:pointer;">
+                Elegir APK local
+                <input id="apkFileInput" type="file" accept=".apk" class="hidden" />
+              </label>
+            </div>
+
+            <div class="form-group">
+              <label for="otaSha256">Hash SHA-256 del APK (64 caracteres hexadecimales)</label>
+              <input id="otaSha256" class="mono" type="text" placeholder="64 caracteres hexadecimales..." required />
+            </div>
+
+            <div class="form-group">
+              <label for="otaNotes">Notas de la actualización</label>
+              <textarea id="otaNotes" placeholder="Mejoras de estabilidad BLE, nuevos iconos y optimizaciones..."></textarea>
+            </div>
+
+            <button id="publishOtaBtn" type="submit" class="btn btn-primary btn-block" style="padding:13px;">
+              🚀 Actualizar app en dispositivos
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: ADD / EDIT DEVICE ==================== -->
+  <div id="deviceModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div id="deviceModalTitle" class="modal-title">Agregar equipo</div>
+      <div class="modal-desc">Los cambios se guardan directamente en equipos.json en GitHub.</div>
+      <form id="deviceForm">
+        <input id="deviceOriginalId" type="hidden" />
+        <div class="form-group">
+          <label for="deviceIdInput">ID del equipo</label>
+          <input id="deviceIdInput" type="text" placeholder="LAMP_RP_21 o MESA_RP_11" required />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="deviceTypeInput">Tipo</label>
+            <select id="deviceTypeInput">
+              <option value="LAMP">LAMP (Lámpara)</option>
+              <option value="MESA">MESA (Mesa quirúrgica)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="devicePinInput">PIN (4 dígitos)</label>
+            <input id="devicePinInput" type="text" maxlength="8" placeholder="1234" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="devicePairInput">Grupo / Nota (opcional)</label>
+          <input id="devicePairInput" type="text" placeholder="Ej. Par 21-22 o Quirófano 3" />
+        </div>
+        <div class="modal-footer">
+          <button id="cancelDeviceModal" class="btn btn-ghost" type="button">Cancelar</button>
+          <button id="saveDeviceBtn" class="btn btn-primary" type="submit">Guardar equipo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GITHUB TOKEN ==================== -->
+  <div id="tokenModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-title">GitHub Personal Access Token</div>
+      <div class="modal-desc">
+        Se guarda <strong>únicamente en el localStorage de este navegador</strong> (nunca en el código ni en el repositorio) para autorizar la edición de <code>equipos.json</code>, <code>usuarios.json</code> y <code>version.json</code>.
+      </div>
+      <form id="tokenForm">
+        <div class="form-group">
+          <label for="githubTokenInput">Token (permiso Contents: Read &amp; Write en Servidor_Surgical_Team)</label>
+          <input id="githubTokenInput" type="password" placeholder="ghp_... o github_pat_..." required />
+        </div>
+        <div class="modal-footer">
+          <button id="clearTokenBtn" class="btn btn-danger btn-sm" type="button" style="margin-right:auto;">Borrar token</button>
+          <button id="cancelTokenModal" class="btn btn-ghost" type="button">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar token</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
